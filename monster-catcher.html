@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monster Catcher - Catch 'Em All!</title>
+<style>
+  :root {
+    --primary: #6c3483;
+    --secondary: #1a5276;
+    --accent: #f39c12;
+    --danger: #c0392b;
+    --success: #27ae60;
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --border: #30363d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.5);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-shadow: 0 0 20px rgba(243,156,18,0.8);
+    color: var(--accent);
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 16px;
+    font-size: 0.85rem;
+  }
+
+  .stat-badge {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-badge .icon { font-size: 1rem; }
+
+  /* ===== TABS ===== */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 12px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    border-bottom: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  /* ===== MAIN CONTENT ===== */
+  .screen { display: none; padding: 20px; max-width: 900px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  /* ===== EXPLORE SCREEN ===== */
+  .explore-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .explore-area::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(108,52,131,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .biome-selector {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .biome-btn {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .biome-btn:hover, .biome-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(243,156,18,0.1);
+  }
+
+  .explore-btn {
+    background: linear-gradient(135deg, var(--primary), #8e44ad);
+    color: white;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 30px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(108,52,131,0.4);
+    letter-spacing: 1px;
+  }
+
+  .explore-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(108,52,131,0.6);
+  }
+
+  .explore-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .explore-status {
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    min-height: 24px;
+  }
+
+  /* ===== BATTLE SCREEN ===== */
+  .battle-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .battle-scene {
+    background: linear-gradient(180deg, #1a2a4a 0%, #0d1117 100%);
+    padding: 30px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    min-height: 220px;
+    position: relative;
+  }
+
+  .battle-scene::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,0.3));
+  }
+
+  .fighter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 1;
+  }
+
+  .fighter-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .monster-sprite {
+    font-size: 5rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 20px rgba(255,255,255,0.3));
+    transition: transform 0.3s;
+    cursor: default;
+    user-select: none;
+  }
+
+  .monster-sprite.shake {
+    animation: shake 0.4s ease;
+  }
+
+  .monster-sprite.bounce {
+    animation: bounce 0.4s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px) rotate(-5deg); }
+    40% { transform: translateX(8px) rotate(5deg); }
+    60% { transform: translateX(-5px) rotate(-3deg); }
+    80% { transform: translateX(5px) rotate(3deg); }
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hp-bar-container {
+    width: 120px;
+  }
+
+  .hp-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    margin-bottom: 4px;
+    color: var(--text-muted);
+  }
+
+  .hp-bar {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .hp-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease, background-color 0.3s;
+  }
+
+  .hp-fill.high { background: var(--success); }
+  .hp-fill.mid { background: var(--accent); }
+  .hp-fill.low { background: var(--danger); }
+
+  .battle-log {
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+    min-height: 60px;
+    font-size: 0.9rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .battle-log .log-entry {
+    animation: slideUp 0.3s ease;
+  }
+
+  .battle-actions {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .action-btn {
+    padding: 12px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .action-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .action-btn.attack { border-color: #e74c3c; color: #e74c3c; }
+  .action-btn.attack:hover:not(:disabled) { background: rgba(231,76,60,0.15); }
+
+  .action-btn.catch { border-color: var(--accent); color: var(--accent); }
+  .action-btn.catch:hover:not(:disabled) { background: rgba(243,156,18,0.15); }
+
+  .action-btn.item { border-color: #3498db; color: #3498db; }
+  .action-btn.item:hover:not(:disabled) { background: rgba(52,152,219,0.15); }
+
+  .action-btn.run { border-color: var(--text-muted); color: var(--text-muted); }
+  .action-btn.run:hover:not(:disabled) { background: rgba(139,148,158,0.15); }
+
+  /* ===== COLLECTION SCREEN ===== */
+  .collection-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .collection-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .collection-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(243,156,18,0.1);
+  }
+
+  .monster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .monster-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .monster-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    border-color: var(--accent);
+  }
+
+  .monster-card .card-sprite { font-size: 3rem; margin-bottom: 8px; }
+  .monster-card .card-name { font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+  .monster-card .card-level { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; }
+
+  .type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .card-count {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--accent);
+    color: #000;
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .empty-collection {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-collection .empty-icon { font-size: 4rem; margin-bottom: 16px; }
+  .empty-collection p { font-size: 1rem; }
+
+  /* ===== MONSTER DETAIL MODAL ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    max-width: 400px;
+    width: 100%;
+    animation: fadeIn 0.3s ease;
+    position: relative;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { background: var(--danger); border-color: var(--danger); }
+
+  .modal-sprite { font-size: 6rem; text-align: center; margin-bottom: 12px; }
+  .modal-name { font-size: 1.5rem; font-weight: 900; text-align: center; margin-bottom: 4px; }
+  .modal-subtitle { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px; }
+
+  .modal-types { display: flex; gap: 6px; justify-content: center; margin-bottom: 16px; }
+
+  .modal-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+
+  .stat-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .stat-item .stat-val { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+  .stat-item .stat-name { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  .modal-desc {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .modal-count-info {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  /* ===== ITEMS SCREEN ===== */
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .item-icon { font-size: 2rem; }
+  .item-info .item-name { font-weight: 700; font-size: 0.9rem; }
+  .item-info .item-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+  .item-info .item-count { font-size: 0.8rem; color: var(--accent); font-weight: 700; margin-top: 4px; }
+
+  /* ===== NOTIFICATIONS ===== */
+  .notification {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    z-index: 300;
+    animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+    max-width: 280px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .notification.success { border-color: var(--success); color: var(--success); }
+  .notification.error { border-color: var(--danger); color: var(--danger); }
+  .notification.info { border-color: #3498db; color: #3498db; }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  /* ===== TYPE COLORS ===== */
+  .type-fire { background: rgba(231,76,60,0.2); color: #e74c3c; border: 1px solid rgba(231,76,60,0.4); }
+  .type-water { background: rgba(52,152,219,0.2); color: #3498db; border: 1px solid rgba(52,152,219,0.4); }
+  .type-grass { background: rgba(39,174,96,0.2); color: #27ae60; border: 1px solid rgba(39,174,96,0.4); }
+  .type-electric { background: rgba(243,156,18,0.2); color: #f39c12; border: 1px solid rgba(243,156,18,0.4); }
+  .type-psychic { background: rgba(155,89,182,0.2); color: #9b59b6; border: 1px solid rgba(155,89,182,0.4); }
+  .type-dark { background: rgba(44,62,80,0.4); color: #95a5a6; border: 1px solid rgba(95,165,166,0.4); }
+  .type-ice { background: rgba(174,214,241,0.2); color: #aed6f1; border: 1px solid rgba(174,214,241,0.4); }
+  .type-dragon { background: rgba(52,73,94,0.4); color: #7fb3d3; border: 1px solid rgba(127,179,211,0.4); }
+  .type-ghost { background: rgba(108,52,131,0.2); color: #a569bd; border: 1px solid rgba(165,105,189,0.4); }
+  .type-rock { background: rgba(149,165,166,0.2); color: #bdc3c7; border: 1px solid rgba(189,195,199,0.4); }
+  .type-normal { background: rgba(127,140,141,0.2); color: #95a5a6; border: 1px solid rgba(149,165,166,0.4); }
+  .type-poison { background: rgba(142,68,173,0.2); color: #8e44ad; border: 1px solid rgba(142,68,173,0.4); }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+
+  .progress-title {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-bar {
+    height: 10px;
+    background: var(--surface2);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 600px) {
+    .monster-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .battle-scene { padding: 20px 12px; }
+    .monster-sprite { font-size: 3.5rem; }
+    .hp-bar-container { width: 90px; }
+    .header-stats { gap: 8px; }
+    .stat-badge { padding: 3px 8px; font-size: 0.75rem; }
+  }
+
+  /* ===== CATCH ANIMATION ===== */
+  .catch-ball {
+    position: absolute;
+    font-size: 2rem;
+    animation: throwBall 0.8s ease forwards;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  @keyframes throwBall {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    50% { transform: translate(80px, -60px) scale(0.8); opacity: 1; }
+    100% { transform: translate(160px, 0) scale(0.5); opacity: 0; }
+  }
+
+  .wild-encounter-badge {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(243,156,18,0.2);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .level-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: var(--primary);
+    color: white;
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .rarity-stars {
+    color: var(--accent);
+    font-size: 0.7rem;
+    margin-top: 2px;
+  }
+
+  .shop-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .shop-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+
+  .shop-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .shop-item:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .shop-item .shop-icon { font-size: 2rem; margin-bottom: 6px; }
+  .shop-item .shop-name { font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+  .shop-item .shop-desc { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px; }
+  .shop-item .shop-price {
+    background: rgba(243,156,18,0.15);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 3px 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: inline-block;
+  }
+
+  .gold-display {
+    background: rgba(243,156,18,0.1);
+    border: 1px solid rgba(243,156,18,0.3);
+    border-radius: 10px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ MonsterCatch</div>
+  <div class="header-stats">
+    <div class="stat-badge"><span class="icon">📦</span><span id="hdr-caught">0</span> Caught</div>
+    <div class="stat-badge"><span class="icon">🏆</span><span id="hdr-unique">0</span>/<span id="hdr-total">0</span></div>
+    <div class="stat-badge"><span class="icon">💰</span><span id="hdr-gold">100</span>G</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('explore')">🌍 Explore</button>
+  <button class="tab-btn" onclick="switchTab('battle')">⚔️ Battle</button>
+  <button class="tab-btn" onclick="switchTab('collection')">📚 Collection</button>
+  <button class="tab-btn" onclick="switchTab('items')">🎒 Items</button>
+</div>
+
+<!-- EXPLORE SCREEN -->
+<div id="screen-explore" class="screen active">
+  <div class="progress-section">
+    <div class="progress-title">
+      <span>🏆 Collector Progress</span>
+      <span id="progress-text">0 / 0 discovered</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="explore-area">
+    <div id="explore-biome-label" style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;letter-spacing:1px;text-transform:uppercase;">Choose a biome to explore</div>
+    <div class="biome-selector">
+      <button class="biome-btn active" onclick="selectBiome('forest')" data-biome="forest">🌲 Forest</button>
+      <button class="biome-btn" onclick="selectBiome('ocean')" data-biome="ocean">🌊 Ocean</button>
+      <button class="biome-btn" onclick="selectBiome('volcano')" data-biome="volcano">🌋 Volcano</button>
+      <button class="biome-btn" onclick="selectBiome('cave')" data-biome="cave">🕳️ Cave</button>
+      <button class="biome-btn" onclick="selectBiome('sky')" data-biome="sky">☁️ Sky</button>
+      <button class="biome-btn" onclick="selectBiome('ruins')" data-biome="ruins">🏛️ Ruins</button>
+    </div>
+    <button class="explore-btn" id="explore-btn" onclick="startExplore()">🔍 Search for Monsters</button>
+    <div class="explore-status" id="explore-status">Select a biome and search for wild monsters!</div>
+  </div>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div id="screen-battle" class="screen">
+  <div id="no-battle" style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+    <div style="font-size:4rem;margin-bottom:16px;">⚔️</div>
+    <p>No active battle. Go explore to find wild monsters!</p>
+    <button class="explore-btn" style="margin-top:20px;" onclick="switchTab('explore')">Go Explore</button>
+  </div>
+
+  <div id="battle-ui" style="display:none;">
+    <div class="battle-container">
+      <div class="battle-scene" id="battle-scene">
+        <div class="wild-encounter-badge">Wild Encounter!</div>
+        <div class="fighter">
+          <div class="fighter-name">Wild Monster</div>
+          <div class="monster-sprite" id="enemy-sprite">🐉</div>
+          <div class="hp-bar-container">
+            <div class="hp-label">
+              <span id="enemy-name">???</span>
+              <span id="enemy-hp-text">100/100</span>
+            </div>
+            <div class="hp-bar"><div class="hp-fill high" id="enemy-hp-fill" style="width:100%"></div></div>
+          </div>
+        </div>
+        <div class="fighter">
+          <div class="fighter-name">Your Monster</div>
+          <div class="monster-sprite" id="player-sprite">🦊</div>
+          <div class="hp-bar-container">
+            <div class="hp-label">
+              <span id="player-name">Starter</span>
+              <span id="player-hp-text">100/100</span>
+            </div>
+            <div class="hp-bar"><div class="hp-fill high" id="player-hp-fill" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="battle-log" id="battle-log">
+        <div class="log-entry">A wild monster appeared! What will you do?</div>
+      </div>
+      <div class="battle-actions">
+        <button class="action-btn attack" id="btn-attack" onclick="doAttack()">⚔️ Attack</button>
+        <button class="action-btn catch" id="btn-catch" onclick="doCatch()">🔮 Throw Ball</button>
+        <button class="action-btn item" id="btn-item" onclick="doItem()">🧪 Use Potion</button>
+        <button class="action-btn run" id="btn-run" onclick="doRun()">💨 Run Away</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COLLECTION SCREEN -->
+<div id="screen-collection" class="screen">
+  <div class="collection-header">
+    <div class="collection-title">📚 My Collection</div>
+    <div class="collection-filters">
+      <button class="filter-btn active" onclick="filterCollection('all')">All</button>
+      <button class="filter-btn" onclick="filterCollection('fire')">🔥 Fire</button>
+      <button class="filter-btn" onclick="filterCollection('water')">💧 Water</button>
+      <button class="filter-btn" onclick="filterCollection('grass')">🌿 Grass</button>
+      <button class="filter-btn" onclick="filterCollection('electric')">⚡ Electric</button>
+      <button class="filter-btn" onclick="filterCollection('psychic')">🔮 Psychic</button>
+      <button class="filter-btn" onclick="filterCollection('dark')">🌑 Dark</button>
+    </div>
+  </div>
+  <div class="monster-grid" id="collection-grid">
+    <div class="empty-collection" style="grid-column:1/-1;">
+      <div class="empty-icon">📭</div>
+      <p>Your collection is empty!<br>Go explore to catch monsters.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ITEMS SCREEN -->
+<div id="screen-items" class="screen">
+  <div class="shop-section">
+    <div class="gold-display">💰 <span id="gold-display">100</span> Gold</div>
+    <div class="shop-title">🏪 Item Shop</div>
+    <div class="shop-grid">
+      <div class="shop-item" onclick="buyItem('ball')">
+        <div class="shop-icon">🔮</div>
+        <div class="shop-name">Monster Ball</div>
+        <div class="shop-desc">Catch wild monsters</div>
+        <div class="shop-price">💰 20G</div>
+      </div>
+      <div class="shop-item" onclick="buyItem('superball')">
+        <div class="shop-icon">💎</div>
+        <div class="shop-name">Super Ball</div>
+        <div class="shop-desc">Higher catch rate</div>
+        <div class="shop-price">💰 50G</div>
+      </div>
+      <div class="shop-item" onclick="buyItem('potion')">
+        <div class="shop-icon">🧪</div>
+        <div class="shop-name">Potion</div>
+        <div class="shop-desc">Restore 30 HP</div>
+        <div class="shop-price">💰 15G</div>
+      </div>
+      <div class="shop-item" onclick="buyItem('superpotion')">
+        <div class="shop-icon">💊</div>
+        <div class="shop-name">Super Potion</div>
+        <div class="shop-desc">Restore 80 HP</div>
+        <div class="shop-price">💰 35G</div>
+      </div>
+      <div class="shop-item" onclick="buyItem('bait')">
+        <div class="shop-icon">🍖</div>
+        <div class="shop-name">Monster Bait</div>
+        <div class="shop-desc">Lure rare monsters</div>
+        <div class="shop-price">💰 40G</div>
+      </div>
+      <div class="shop-item" onclick="buyItem('repel')">
+        <div class="shop-icon">🛡️</div>
+        <div class="shop-name">Repel</div>
+        <div class="shop-desc">Avoid weak monsters</div>
+        <div class="shop-price">💰 25G</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;">
+    <div class="shop-title">🎒 Your Items</div>
+    <div class="items-grid" id="items-grid">
+      <div style="color:var(--text-muted);font-size:0.9rem;grid-column:1/-1;">No items yet. Visit the shop!</div>
+    </div>
+  </div>
+</div>
+
+<!-- MONSTER DETAIL MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-sprite" id="modal-sprite">🐉</div>
+    <div class="modal-name" id="modal-name">Monster Name</div>
+    <div class="modal-subtitle" id="modal-subtitle">Type Monster</div>
+    <div class="modal-types" id="modal-types"></div>
+    <div class="modal-stats" id="modal-stats"></div>
+    <div class="modal-desc" id="modal-desc">Description goes here.</div>
+    <div class="modal-count-info" id="modal-count-info">Caught: 1</div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// MONSTER DATA
+// ============================================================
+const MONSTERS = [
+  // FOREST
+  { id: 1, name: "Leafling", sprite: "🌿", types: ["grass"], biomes: ["forest"], rarity: 1, hp: 45, atk: 30, def: 25, spd: 40, desc: "A tiny plant spirit that dances in forest clearings. Its leaves shimmer with healing energy.", catchRate: 0.7 },
+  { id: 2, name: "Thornbark", sprite: "🌳", types: ["grass", "rock"], biomes: ["forest"], rarity: 2, hp: 70, atk: 45, def: 60, spd: 20, desc: "An ancient tree monster covered in razor-sharp bark. It has guarded the forest for centuries.", catchRate: 0.5 },
+  { id: 3, name: "Foxfire", sprite: "🦊", types: ["fire", "normal"], biomes: ["forest"], rarity: 2, hp: 55, atk: 50, def: 30, spd: 65, desc: "A mischievous fox that can conjure blue flames. It loves to lead travelers astray.", catchRate: 0.55 },
+  { id: 4, name: "Mushrump", sprite: "🍄", types: ["grass", "poison"], biomes: ["forest", "cave"], rarity: 1, hp: 50, atk: 35, def: 40, spd: 25, desc: "A mushroom monster that releases toxic spores when threatened. Surprisingly friendly.", catchRate: 0.65 },
+  { id: 5, name: "Owlsage", sprite: "🦉", types: ["psychic", "normal"], biomes: ["forest"], rarity: 3, hp: 60, atk: 55, def: 35, spd: 50, desc: "A wise owl monster that can read minds. It only reveals itself to those with pure hearts.", catchRate: 0.4 },
+
+  // OCEAN
+  { id: 6, name: "Bubblefin", sprite: "🐟", types: ["water"], biomes: ["ocean"], rarity: 1, hp: 40, atk: 28, def: 22, spd: 55, desc: "A cheerful fish monster that creates rainbow bubbles. Schools of them light up the deep sea.", catchRate: 0.75 },
+  { id: 7, name: "Coralqueen", sprite: "🪸", types: ["water", "psychic"], biomes: ["ocean"], rarity: 3, hp: 65, atk: 60, def: 50, spd: 35, desc: "A majestic coral monster that controls ocean currents. Ancient sailors worshipped it as a deity.", catchRate: 0.35 },
+  { id: 8, name: "Sharkstorm", sprite: "🦈", types: ["water", "dark"], biomes: ["ocean"], rarity: 3, hp: 80, atk: 75, def: 45, spd: 60, desc: "A fearsome shark monster that generates electric storms. The apex predator of the deep.", catchRate: 0.3 },
+  { id: 9, name: "Jellywisp", sprite: "🪼", types: ["water", "ghost"], biomes: ["ocean"], rarity: 2, hp: 45, atk: 40, def: 30, spd: 70, desc: "A translucent jellyfish monster that phases through solid objects. Its sting causes vivid hallucinations.", catchRate: 0.5 },
+  { id: 10, name: "Crabclaw", sprite: "🦀", types: ["water", "rock"], biomes: ["ocean"], rarity: 2, hp: 65, atk: 55, def: 70, spd: 15, desc: "A heavily armored crab monster. Its claws can crush boulders, but it's surprisingly gentle.", catchRate: 0.5 },
+
+  // VOLCANO
+  { id: 11, name: "Emberpup", sprite: "🐕", types: ["fire"], biomes: ["volcano"], rarity: 1, hp: 50, atk: 45, def: 25, spd: 60, desc: "A fiery puppy monster born from volcanic ash. Its fur is made of living embers.", catchRate: 0.7 },
+  { id: 12, name: "Magmawyrm", sprite: "🐲", types: ["fire", "dragon"], biomes: ["volcano"], rarity: 4, hp: 90, atk: 85, def: 55, spd: 50, desc: "A legendary dragon that swims through lava like water. Its roar can melt steel.", catchRate: 0.2 },
+  { id: 13, name: "Cindermoth", sprite: "🦋", types: ["fire", "psychic"], biomes: ["volcano"], rarity: 3, hp: 55, atk: 65, def: 30, spd: 75, desc: "A beautiful moth monster with wings of living flame. Its scales contain powerful psychic energy.", catchRate: 0.35 },
+  { id: 14, name: "Rockgolem", sprite: "🪨", types: ["rock", "fire"], biomes: ["volcano"], rarity: 2, hp: 85, atk: 60, def: 80, spd: 10, desc: "A massive golem forged from volcanic rock. Slow but nearly indestructible.", catchRate: 0.45 },
+  { id: 15, name: "Ashbird", sprite: "🦅", types: ["fire", "normal"], biomes: ["volcano", "sky"], rarity: 2, hp: 55, atk: 50, def: 35, spd: 80, desc: "A phoenix-like bird that rises from volcanic ash. Its feathers are prized by collectors.", catchRate: 0.5 },
+
+  // CAVE
+  { id: 16, name: "Batling", sprite: "🦇", types: ["dark"], biomes: ["cave"], rarity: 1, hp: 40, atk: 35, def: 20, spd: 70, desc: "A small bat monster that navigates by echolocation. Surprisingly loyal once tamed.", catchRate: 0.75 },
+  { id: 17, name: "Crystalite", sprite: "💎", types: ["rock", "ice"], biomes: ["cave"], rarity: 3, hp: 60, atk: 55, def: 75, spd: 25, desc: "A monster made of living crystal. It absorbs light and releases it as blinding flashes.", catchRate: 0.35 },
+  { id: 18, name: "Shadowcat", sprite: "🐈‍⬛", types: ["dark", "ghost"], biomes: ["cave"], rarity: 3, hp: 55, atk: 70, def: 35, spd: 85, desc: "A mysterious cat monster that can become its own shadow. It steals the dreams of sleeping travelers.", catchRate: 0.35 },
+  { id: 19, name: "Stonesnake", sprite: "🐍", types: ["rock", "poison"], biomes: ["cave"], rarity: 2, hp: 60, atk: 55, def: 50, spd: 45, desc: "A serpent monster with scales of solid granite. Its venom can petrify prey instantly.", catchRate: 0.5 },
+  { id: 20, name: "Glowworm", sprite: "🪱", types: ["electric", "normal"], biomes: ["cave"], rarity: 1, hp: 35, atk: 30, def: 25, spd: 30, desc: "A tiny worm monster that illuminates dark caves with its bioluminescent body.", catchRate: 0.8 },
+
+  // SKY
+  { id: 21, name: "Cloudpuff", sprite: "☁️", types: ["normal", "ice"], biomes: ["sky"], rarity: 1, hp: 45, atk: 25, def: 30, spd: 55, desc: "A fluffy cloud monster that rains candy when happy. Children love to chase them.", catchRate: 0.7 },
+  { id: 22, name: "Thunderwing", sprite: "⚡", types: ["electric", "dragon"], biomes: ["sky"], rarity: 4, hp: 75, atk: 90, def: 40, spd: 95, desc: "A legendary storm dragon that rides lightning bolts. The fastest monster in existence.", catchRate: 0.15 },
+  { id: 23, name: "Stardrifter", sprite: "⭐", types: ["psychic", "normal"], biomes: ["sky"], rarity: 3, hp: 60, atk: 60, def: 45, spd: 65, desc: "A star-shaped monster that fell from the cosmos. It grants wishes to those who catch it.", catchRate: 0.3 },
+  { id: 24, name: "Windsprite", sprite: "🌬️", types: ["normal"], biomes: ["sky"], rarity: 2, hp: 50, atk: 40, def: 25, spd: 90, desc: "An invisible wind monster that can only be seen when it laughs. Its laughter sounds like chimes.", catchRate: 0.55 },
+  { id: 25, name: "Sunbird", sprite: "🌟", types: ["fire", "psychic"], biomes: ["sky"], rarity: 4, hp: 70, atk: 80, def: 50, spd: 70, desc: "A radiant bird born from solar flares. Its presence heals all nearby creatures.", catchRate: 0.15 },
+
+  // RUINS
+  { id: 26, name: "Stoneguard", sprite: "🗿", types: ["rock", "normal"], biomes: ["ruins"], rarity: 2, hp: 80, atk: 50, def: 85, spd: 10, desc: "An ancient stone guardian awakened by intruders. It has protected the ruins for 10,000 years.", catchRate: 0.45 },
+  { id: 27, name: "Phantomking", sprite: "👑", types: ["ghost", "psychic"], biomes: ["ruins"], rarity: 4, hp: 70, atk: 80, def: 60, spd: 55, desc: "The ghost of an ancient king who refuses to leave his crumbling palace. Immensely powerful.", catchRate: 0.15 },
+  { id: 28, name: "Scrollwyrm", sprite: "📜", types: ["psychic", "dragon"], biomes: ["ruins"], rarity: 3, hp: 65, atk: 70, def: 55, spd: 45, desc: "A dragon made of ancient scrolls. It contains the knowledge of lost civilizations.", catchRate: 0.3 },
+  { id: 29, name: "Golembeast", sprite: "🤖", types: ["rock", "electric"], biomes: ["ruins"], rarity: 3, hp: 85, atk: 65, def: 70, spd: 30, desc: "An ancient mechanical monster powered by lightning crystals. Its purpose has been forgotten.", catchRate: 0.3 },
+  { id: 30, name: "Spiritfox", sprite: "🦊", types: ["ghost", "fire"], biomes: ["ruins", "forest"], rarity: 4, hp: 65, atk: 75, def: 45, spd: 80, desc: "A nine-tailed fox spirit of immense power. It appears only during full moons.", catchRate: 0.15 },
+];
+
+const BIOME_DATA = {
+  forest: { name: "Forest", icon: "🌲", bg: "linear-gradient(180deg, #1a3a1a 0%, #0d1117 100%)" },
+  ocean: { name: "Ocean", icon: "🌊", bg: "linear-gradient(180deg, #0a2a4a 0%, #0d1117 100%)" },
+  volcano: { name: "Volcano", icon: "🌋", bg: "linear-gradient(180deg, #3a1a0a 0%, #0d1117 100%)" },
+  cave: { name: "Cave", icon: "🕳️", bg: "linear-gradient(180deg, #1a1a1a 0%, #0d1117 100%)" },
+  sky: { name: "Sky", icon: "☁️", bg: "linear-gradient(180deg, #1a2a4a 0%, #0d1117 100%)" },
+  ruins: { name: "Ruins", icon: "🏛️", bg: "linear-gradient(180deg, #2a2a1a 0%, #0d1117 100%)" },
+};
+
+const ITEM_DATA = {
+  ball: { name: "Monster Ball", icon: "🔮", desc: "Catch wild monsters", price: 20, catchBonus: 0 },
+  superball: { name: "Super Ball", icon: "💎", desc: "Higher catch rate", price: 50, catchBonus: 0.25 },
+  potion: { name: "Potion", icon: "🧪", desc: "Restore 30 HP", price: 15, healAmount: 30 },
+  superpotion: { name: "Super Potion", icon: "💊", desc: "Restore 80 HP", price: 35, healAmount: 80 },
+  bait: { name: "Monster Bait", icon: "🍖", desc: "Lure rare monsters", price: 40, rareBonus: true },
+  repel: { name: "Repel", icon: "🛡️", desc: "Avoid weak monsters", price: 25, repel: true },
+};
+
+// ============================================================
+// GAME STATE
+// ============================================================
+let state = {
+  gold: 100,
+  collection: {}, // { monsterId: { count, maxLevel, firstCaught } }
+  items: { ball: 3, potion: 2 },
+  battle: null,
+  playerMonster: null,
+  currentBiome: 'forest',
+  totalCaught: 0,
+  exploring: false,
+  collectionFilter: 'all',
+  baitActive: false,
+  repelActive: false,
+};
+
+// Player's active monster (starter)
+const STARTER = { id: 0, name: "Starter Fox", sprite: "🦊", types: ["normal"], hp: 80, maxHp: 80, atk: 40, def: 30, spd: 50, level: 5 };
+state.playerMonster = { ...STARTER };
+
+// ============================================================
+// UTILITY
+// ============================================================
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+
+function showNotification(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `notification ${type}`;
+  el.innerHTML = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3100);
+}
+
+function updateHeader() {
+  const unique = Object.keys(state.collection).length;
+  const total = MONSTERS.length;
+  document.getElementById('hdr-caught').textContent = state.totalCaught;
+  document.getElementById('hdr-unique').textContent = unique;
+  document.getElementById('hdr-total').textContent = total;
+  document.getElementById('hdr-gold').textContent = state.gold;
+  document.getElementById('gold-display').textContent = state.gold;
+
+  // Progress
+  const pct = total > 0 ? (unique / total * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `${unique} / ${total} discovered`;
+}
+
+function getTypeColor(type) {
+  const colors = {
+    fire: '#e74c3c', water: '#3498db', grass: '#27ae60', electric: '#f39c12',
+    psychic: '#9b59b6', dark: '#95a5a6', ice: '#aed6f1', dragon: '#7fb3d3',
+    ghost: '#a569bd', rock: '#bdc3c7', normal: '#95a5a6', poison: '#8e44ad'
+  };
+  return colors[type] || '#95a5a6';
+}
+
+function getRarityStars(rarity) {
+  return '★'.repeat(rarity) + '☆'.repeat(4 - rarity);
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if (tab === 'collection') renderCollection();
+  if (tab === 'items') renderItems();
+  if (tab === 'battle' && state.battle) renderBattle();
+}
+
+// ============================================================
+// BIOME SELECTION
+// ============================================================
+function selectBiome(biome) {
+  state.currentBiome = biome;
+  document.querySelectorAll('.biome-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.biome === biome);
+  });
+  const bd = BIOME_DATA[biome];
+  document.getElementById('explore-biome-label').textContent = `Exploring: ${bd.icon} ${bd.name}`;
+}
+
+// ============================================================
+// EXPLORE
+// ============================================================
+function startExplore() {
+  if (state.exploring) return;
+  if (state.battle) {
+    showNotification('⚔️ Finish your current battle first!', 'error');
+    switchTab('battle');
+    return;
+  }
+
+  state.exploring = true;
+  const btn = document.getElementById('explore-btn');
+  const status = document.getElementById('explore-status');
+  btn.disabled = true;
+  btn.textContent = '🔍 Searching...';
+
+  let dots = 0;
+  const interval = setInterval(() => {
+    dots = (dots + 1) % 4;
+    status.textContent = 'Searching' + '.'.repeat(dots);
+  }, 300);
+
+  setTimeout(() => {
+    clearInterval(interval);
+    state.exploring = false;
+    btn.disabled = false;
+    btn.textContent = '🔍 Search for Monsters';
+
+    // Determine encounter
+    const roll = Math.random();
+    if (roll < 0.15) {
+      status.textContent = '😴 Nothing found this time... Try again!';
+      showNotification('😴 No monsters found. Keep searching!', 'info');
+      return;
+    }
+
+    // Get monsters for this biome
+    let pool = MONSTERS.filter(m => m.biomes.includes(state.currentBiome));
+
+    // Apply bait (boost rare chance)
+    if (state.baitActive) {
+      pool = pool.filter(m => m.rarity >= 2);
+      state.baitActive = false;
+      showNotification('🍖 Bait attracted a rarer monster!', 'info');
+    }
+
+    // Apply repel (filter out rarity 1)
+    if (state.repelActive) {
+      const filtered = pool.filter(m => m.rarity >= 2);
+      if (filtered.length > 0) pool = filtered;
+      state.repelActive = false;
+    }
+
+    // Weighted random by rarity (lower rarity = more common)
+    const weights = pool.map(m => 5 - m.rarity);
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * totalWeight;
+    let monster = pool[0];
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) { monster = pool[i]; break; }
+    }
+
+    // Create battle instance
+    const level = rand(1, 10) + (monster.rarity - 1) * 3;
+    const hpScale = 1 + (level - 1) * 0.08;
+    const atkScale = 1 + (level - 1) * 0.06;
+    state.battle = {
+      monster: { ...monster },
+      level,
+      hp: Math.floor(monster.hp * hpScale),
+      maxHp: Math.floor(monster.hp * hpScale),
+      atk: Math.floor(monster.atk * atkScale),
+      def: Math.floor(monster.def * atkScale),
+      spd: monster.spd,
+      caught: false,
+      fled: false,
+      turn: 0,
+    };
+
+    status.textContent = `⚡ A wild ${monster.name} appeared! Go to Battle!`;
+    showNotification(`⚡ Wild ${monster.sprite} ${monster.name} appeared!`, 'info');
+
+    // Auto-switch to battle
+    setTimeout(() => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-btn')[1].classList.add('active');
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-battle').classList.add('active');
+      renderBattle();
+    }, 800);
+
+  }, rand(1500, 2500));
+}
+
+// ============================================================
+// BATTLE
+// ============================================================
+function renderBattle() {
+  if (!state.battle) {
+    document.getElementById('no-battle').style.display = 'block';
+    document.getElementById('battle-ui').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('no-battle').style.display = 'none';
+  document.getElementById('battle-ui').style.display = 'block';
+
+  const b = state.battle;
+  const p = state.playerMonster;
+
+  // Enemy
+  document.getElementById('enemy-sprite').textContent = b.monster.sprite;
+  document.getElementById('enemy-name').textContent = b.monster.name;
+  updateHpBar('enemy', b.hp, b.maxHp);
+
+  // Player
+  document.getElementById('player-sprite').textContent = p.sprite;
+  document.getElementById('player-name').textContent = p.name;
+  updateHpBar('player', p.hp, p.maxHp);
+
+  // Battle scene background
+  const bd = BIOME_DATA[state.currentBiome];
+  document.getElementById('battle-scene').style.background = bd.bg;
+
+  // Log
+  setLog(`A wild <strong>${b.monster.sprite} ${b.monster.name}</strong> (Lv.${b.level}) appeared! What will you do?`);
+
+  // Buttons
+  setActionButtons(true);
+}
+
+function updateHpBar(who, hp, maxHp) {
+  const pct = clamp(hp / maxHp * 100, 0, 100);
+  const fill = document.getElementById(who + '-hp-fill');
+  const text = document.getElementById(who + '-hp-text');
+  fill.style.width = pct + '%';
+  fill.className = 'hp-fill ' + (pct > 50 ? 'high' : pct > 25 ? 'mid' : 'low');
+  text.textContent = `${Math.max(0, hp)}/${maxHp}`;
+}
+
+function setLog(msg) {
+  const log = document.getElementById('battle-log');
+  log.innerHTML = `<div class="log-entry">${msg}</div>`;
+}
+
+function appendLog(msg) {
+  const log = document.getElementById('battle-log');
+  log.innerHTML += `<div class="log-entry" style="margin-top:4px;">${msg}</div>`;
+}
+
+function setActionButtons(enabled) {
+  ['btn-attack', 'btn-catch', 'btn-item', 'btn-run'].forEach(id => {
+    document.getElementById(id).disabled = !enabled;
+  });
+}
+
+function calcDamage(atk, def, variance = 0.2) {
+  const base = Math.max(1, atk - def * 0.5);
+  const v = 1 - variance + Math.random() * variance * 2;
+  return Math.max(1, Math.floor(base * v));
+}
+
+function doAttack() {
+  if (!state.battle) return;
+  setActionButtons(false);
+
+  const b = state.battle;
+  const p = state.playerMonster;
+
+  // Player attacks
+  const dmg = calcDamage(p.atk, b.def);
+  b.hp -= dmg;
+  b.hp = Math.max(0, b.hp);
+
+  animateSprite('enemy-sprite', 'shake');
+  animateSprite('player-sprite', 'bounce');
+
+  updateHpBar('enemy', b.hp, b.maxHp);
+  setLog(`⚔️ <strong>${p.name}</strong> attacks for <strong>${dmg}</strong> damage!`);
+
+  if (b.hp <= 0) {
+    // Enemy fainted
+    const goldEarned = rand(5, 15) * b.level;
+    state.gold += goldEarned;
+    updateHeader();
+    appendLog(`💀 Wild <strong>${b.monster.name}</strong> fainted! You earned <strong>💰${goldEarned}G</strong>!`);
+    state.battle = null;
+    setTimeout(() => {
+      setActionButtons(false);
+      showNotification(`💰 Earned ${goldEarned}G!`, 'success');
+    }, 500);
+    return;
+  }
+
+  // Enemy attacks back
+  setTimeout(() => {
+    if (!state.battle) return;
+    const eDmg = calcDamage(b.atk, p.def);
+    p.hp -= eDmg;
+    p.hp = Math.max(0, p.hp);
+
+    animateSprite('player-sprite', 'shake');
+    updateHpBar('player', p.hp, p.maxHp);
+    appendLog(`🐾 Wild <strong>${b.monster.name}</strong> strikes back for <strong>${eDmg}</strong> damage!`);
+
+    if (p.hp <= 0) {
+      appendLog(`😵 <strong>${p.name}</strong> fainted! The wild monster escaped...`);
+      state.battle = null;
+      p.hp = Math.floor(p.maxHp * 0.3); // Revive with 30% HP
+      showNotification('😵 Your monster fainted! Revived with 30% HP.', 'error');
+      return;
+    }
+
+    setActionButtons(true);
+  }, 600);
+}
+
+function doCatch() {
+  if (!state.battle) return;
+
+  // Check for balls
+  const hasSuperBall = (state.items.superball || 0) > 0;
+  const hasBall = (state.items.ball || 0) > 0;
+
+  if (!hasSuperBall && !hasBall) {
+    showNotification('🔮 No Monster Balls! Buy some in the shop.', 'error');
+    return;
+  }
+
+  setActionButtons(false);
+
+  // Use best ball available
+  let catchBonus = 0;
+  if (hasSuperBall) {
+    state.items.superball--;
+    catchBonus = 0.25;
+    setLog(`💎 You threw a <strong>Super Ball</strong>!`);
+  } else {
+    state.items.ball--;
+    setLog(`🔮 You threw a <strong>Monster Ball</strong>!`);
+  }
+
+  // Animate ball throw
+  const scene = document.getElementById('battle-scene');
+  const ball = document.createElement('div');
+  ball.className = 'catch-ball';
+  ball.textContent = hasSuperBall ? '💎' : '🔮';
+  ball.style.left = '20%';
+  ball.style.bottom = '40%';
+  scene.appendChild(ball);
+  setTimeout(() => ball.remove(), 900);
+
+  const b = state.battle;
+  const hpRatio = b.hp / b.maxHp;
+  const catchChance = b.monster.catchRate * (1 - hpRatio * 0.5) + catchBonus;
+
+  setTimeout(() => {
+    if (Math.random() < catchChance) {
+      // Caught!
+      catchMonster(b);
+    } else {
+      appendLog(`💨 <strong>${b.monster.name}</strong> broke free!`);
+
+      // Enemy attacks
+      setTimeout(() => {
+        if (!state.battle) return;
+        const eDmg = calcDamage(b.atk, state.playerMonster.def);
+        state.playerMonster.hp -= eDmg;
+        state.playerMonster.hp = Math.max(0, state.playerMonster.hp);
+        animateSprite('player-sprite', 'shake');
+        updateHpBar('player', state.playerMonster.hp, state.playerMonster.maxHp);
+        appendLog(`🐾 Wild <strong>${b.monster.name}</strong> attacks for <strong>${eDmg}</strong> damage!`);
+
+        if (state.playerMonster.hp <= 0) {
+          appendLog(`😵 <strong>${state.playerMonster.name}</strong> fainted! The wild monster escaped...`);
+          state.battle = null;
+          state.playerMonster.hp = Math.floor(state.playerMonster.maxHp * 0.3);
+          showNotification('😵 Your monster fainted!', 'error');
+          return;
+        }
+        setActionButtons(true);
+      }, 500);
+    }
+  }, 900);
+}
+
+function catchMonster(b) {
+  const monster = b.monster;
+  const id = monster.id;
+
+  if (!state.collection[id]) {
+    state.collection[id] = { count: 0, level: b.level, firstCaught: new Date().toLocaleDateString() };
+  }
+  state.collection[id].count++;
+  state.collection[id].level = Math.max(state.collection[id].level, b.level);
+  state.totalCaught++;
+
+  const isNew = state.collection[id].count === 1;
+
+  animateSprite('enemy-sprite', 'bounce');
+  setLog(`✨ <strong>${monster.sprite} ${monster.name}</strong> was caught!`);
+  if (isNew) appendLog(`🎉 <strong>NEW MONSTER DISCOVERED!</strong> Added to your collection!`);
+
+  const goldEarned = rand(3, 8) * b.level;
+  state.gold += goldEarned;
+  state.battle = null;
+
+  updateHeader();
+  showNotification(`✨ Caught ${monster.sprite} ${monster.name}!${isNew ? ' NEW!' : ''}`, 'success');
+
+  setTimeout(() => {
+    setActionButtons(false);
+  }, 200);
+}
+
+function doItem() {
+  if (!state.battle) return;
+
+  const hasSuperPotion = (state.items.superpotion || 0) > 0;
+  const hasPotion = (state.items.potion || 0) > 0;
+
+  if (!hasSuperPotion && !hasPotion) {
+    showNotification('🧪 No potions! Buy some in the shop.', 'error');
+    return;
+  }
+
+  setActionButtons(false);
+
+  const p = state.playerMonster;
+  let healAmt = 0;
+
+  if (hasSuperPotion) {
+    state.items.superpotion--;
+    healAmt = 80;
+    setLog(`💊 Used <strong>Super Potion</strong>! Restored <strong>${healAmt} HP</strong>!`);
+  } else {
+    state.items.potion--;
+    healAmt = 30;
+    setLog(`🧪 Used <strong>Potion</strong>! Restored <strong>${healAmt} HP</strong>!`);
+  }
+
+  p.hp = Math.min(p.maxHp, p.hp + healAmt);
+  updateHpBar('player', p.hp, p.maxHp);
+  animateSprite('player-sprite', 'bounce');
+
+  // Enemy attacks
+  setTimeout(() => {
+    if (!state.battle) return;
+    const b = state.battle;
+    const eDmg = calcDamage(b.atk, p.def);
+    p.hp -= eDmg;
+    p.hp = Math.max(0, p.hp);
+    animateSprite('player-sprite', 'shake');
+    updateHpBar('player', p.hp, p.maxHp);
+    appendLog(`🐾 Wild <strong>${b.monster.name}</strong> attacks for <strong>${eDmg}</strong> damage!`);
+
+    if (p.hp <= 0) {
+      appendLog(`😵 <strong>${p.name}</strong> fainted!`);
+      state.battle = null;
+      p.hp = Math.floor(p.maxHp * 0.3);
+      showNotification('😵 Your monster fainted!', 'error');
+      return;
+    }
+    setActionButtons(true);
+  }, 600);
+}
+
+function doRun() {
+  if (!state.battle) return;
+  const b = state.battle;
+  const runChance = 0.5 + (state.playerMonster.spd - b.spd) * 0.01;
+
+  if (Math.random() < clamp(runChance, 0.2, 0.9)) {
+    setLog(`💨 Got away safely!`);
+    state.battle = null;
+    setActionButtons(false);
+    showNotification('💨 Ran away successfully!', 'info');
+  } else {
+    setLog(`❌ Couldn't escape!`);
+    setActionButtons(false);
+    const eDmg = calcDamage(b.atk, state.playerMonster.def);
+    state.playerMonster.hp -= eDmg;
+    state.playerMonster.hp = Math.max(0, state.playerMonster.hp);
+    animateSprite('player-sprite', 'shake');
+    updateHpBar('player', state.playerMonster.hp, state.playerMonster.maxHp);
+    appendLog(`🐾 Wild <strong>${b.monster.name}</strong> attacks for <strong>${eDmg}</strong> damage!`);
+
+    if (state.playerMonster.hp <= 0) {
+      appendLog(`😵 <strong>${state.playerMonster.name}</strong> fainted!`);
+      state.battle = null;
+      state.playerMonster.hp = Math.floor(state.playerMonster.maxHp * 0.3);
+      showNotification('😵 Your monster fainted!', 'error');
+      return;
+    }
+    setTimeout(() => setActionButtons(true), 600);
+  }
+}
+
+function animateSprite(id, anim) {
+  const el = document.getElementById(id);
+  el.classList.remove('shake', 'bounce');
+  void el.offsetWidth; // reflow
+  el.classList.add(anim);
+  setTimeout(() => el.classList.remove(anim), 500);
+}
+
+// ============================================================
+// COLLECTION
+// ============================================================
+function filterCollection(type) {
+  state.collectionFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(type) || (type === 'all' && b.textContent === 'All'));
+  });
+  renderCollection();
+}
+
+function renderCollection() {
+  const grid = document.getElementById('collection-grid');
+  const ids = Object.keys(state.collection).map(Number);
+
+  let filtered = ids;
+  if (state.collectionFilter !== 'all') {
+    filtered = ids.filter(id => {
+      const m = MONSTERS.find(m => m.id === id);
+      return m && m.types.includes(state.collectionFilter);
+    });
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-collection" style="grid-column:1/-1;">
+      <div class="empty-icon">📭</div>
+      <p>${ids.length === 0 ? 'Your collection is empty!<br>Go explore to catch monsters.' : 'No monsters of this type yet.'}</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(id => {
+    const m = MONSTERS.find(m => m.id === id);
+    const data = state.collection[id];
+    if (!m) return '';
+    return `<div class="monster-card" onclick="showMonsterDetail(${id})">
+      ${data.count > 1 ? `<div class="card-count">×${data.count}</div>` : ''}
+      <div class="level-badge">Lv.${data.level}</div>
+      <div class="card-sprite">${m.sprite}</div>
+      <div class="card-name">${m.name}</div>
+      <div class="rarity-stars">${getRarityStars(m.rarity)}</div>
+      <div style="margin-top:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
+        ${m.types.map(t => `<span class="type-badge type-${t}">${t}</span>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showMonsterDetail(id) {
+  const m = MONSTERS.find(m => m.id === id);
+  const data = state.collection[id];
+  if (!m || !data) return;
+
+  document.getElementById('modal-sprite').textContent = m.sprite;
+  document.getElementById('modal-name').textContent = m.name;
+  document.getElementById('modal-subtitle').textContent = `${getRarityStars(m.rarity)} · Level ${data.level}`;
+  document.getElementById('modal-types').innerHTML = m.types.map(t => `<span class="type-badge type-${t}">${t}</span>`).join('');
+  document.getElementById('modal-stats').innerHTML = `
+    <div class="stat-item"><div class="stat-val">${m.hp}</div><div class="stat-name">❤️ HP</div></div>
+    <div class="stat-item"><div class="stat-val">${m.atk}</div><div class="stat-name">⚔️ Attack</div></div>
+    <div class="stat-item"><div class="stat-val">${m.def}</div><div class="stat-name">🛡️ Defense</div></div>
+    <div class="stat-item"><div class="stat-val">${m.spd}</div><div class="stat-name">💨 Speed</div></div>
+  `;
+  document.getElementById('modal-desc').textContent = m.desc;
+  document.getElementById('modal-count-info').textContent = `Caught ${data.count} time${data.count !== 1 ? 's' : ''} · First caught: ${data.firstCaught}`;
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay') || e.currentTarget.classList.contains('modal-close')) {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+}
+
+// ============================================================
+// ITEMS
+// ============================================================
+function renderItems() {
+  const grid = document.getElementById('items-grid');
+  const entries = Object.entries(state.items).filter(([, count]) => count > 0);
+
+  if (entries.length === 0) {
+    grid.innerHTML = `<div style="color:var(--text-muted);font-size:0.9rem;grid-column:1/-1;">No items yet. Visit the shop!</div>`;
+    return;
+  }
+
+  grid.innerHTML = entries.map(([key, count]) => {
+    const item = ITEM_DATA[key];
+    if (!item) return '';
+    return `<div class="item-card">
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-desc">${item.desc}</div>
+        <div class="item-count">×${count}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buyItem(key) {
+  const item = ITEM_DATA[key];
+  if (!item) return;
+
+  if (state.gold < item.price) {
+    showNotification(`💰 Not enough gold! Need ${item.price}G.`, 'error');
+    return;
+  }
+
+  state.gold -= item.price;
+  state.items[key] = (state.items[key] || 0) + 1;
+
+  // Apply special effects immediately
+  if (key === 'bait') state.baitActive = true;
+  if (key === 'repel') state.repelActive = true;
+
+  updateHeader();
+  renderItems();
+  showNotification(`${item.icon} Bought ${item.name}!`, 'success');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+updateHeader();
+selectBiome('forest');
+</script>
+</body>
+</html>
